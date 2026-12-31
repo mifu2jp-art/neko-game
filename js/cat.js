@@ -120,7 +120,7 @@ class Cat{
     if(C.collar){const k=this.collar=new THREE.Group();lean.add(k);const t=canvasTex(256,32,(c,w,h)=>{c.fillStyle='#d8452b';c.fillRect(0,0,w,h);c.fillStyle='#ffe9cf';for(let i=0;i<32;i++){c.beginPath();c.arc(i*8+4,i%2?9:23,2,0,7);c.fill()}});const q=mesh(new THREE.TorusGeometry(.155,.017,10,48),std('#ffffff',{map:t,roughness:.7}),k,0,0,0,true);q.scale.z=1.6;
       const nv=std('#1f2540',{roughness:.6});for(const s of [1,-1]){const r=mesh(new THREE.SphereGeometry(.026,14,10),nv,k,s*.029,-.172,.034,true);r.scale.set(1.15,.85,.55)}mesh(new THREE.SphereGeometry(.013,12,10),nv,k,0,-.172,.042)}
     this.want={yaw:0,tilt:0,roll:0,crouch:0,hy:0,hp:0,hr:0,open:0,fluff:0,wet:0,shut:0,gape:0,tail:0,lie:0,rear:0,paw:0,str:0};this.p={...this.want};
-    this.pos=V(0,0,0);this.flap=0;this.air=0;this.shake=0;this.nib=0;this.run=0;this.stride=0;this.t=Math.random()*9;this.blink=2;this.rs=this.as=this.vp=0;this.ear=0;this.py=0;this.side=key==='kuro'?-1:1}
+    this.pos=V(0,0,0);this.flap=0;this.air=0;this.shake=0;this.nib=0;this.run=0;this.gal=0;this.stride=0;this.t=Math.random()*9;this.blink=2;this.rs=this.as=this.vp=0;this.ear=0;this.py=0;this.side=key==='kuro'?-1:1}
   headPoint(){return this.root.localToWorld(V(0,mixN(1.08,.72,this.p.lie),.05))}
   noseTip(o){this.root.updateMatrixWorld();return this.head.localToWorld(o.copy(NOSE).add(V(0,.01,.018)))}
   update(dt){
@@ -137,14 +137,20 @@ class Cat{
     S[0]-=p.crouch*.05*(1-p.lie);S[4]+=p.crouch*.06;
     this.root.position.copy(this.pos);this.root.rotation.set(0,p.yaw+sh*.1,0);const pit=-this.vp*fly;this.lean.rotation.set(pit,0,p.roll+sh*.08);this.lean.position.set(0,.4-.4*Math.cos(pit),-.4*Math.sin(pit));
     // 背骨。足の運びに合わせて、走るときは丸めたり伸ばしたりする
-    const g=this.rs*(1-fly),gs=Math.sin(this.stride),fx=g*.2*Math.cos(this.stride),M=this.M,at=(i,pos,q,o,sc)=>{T1.makeRotationFromQuaternion(q);if(sc)T1.multiply(T2.makeScale(1,sc,1));T1.setPosition(pos);M[i].copy(T1).multiply(T2.makeTranslation(-o.x,-o.y,-o.z))};
-    const A=[S[2]+fx,S[2]+S[3],S[2]+S[3]+S[4]-fx],P=[V(0,S[0],S[1])],Q=A.map((a,i)=>{const q=new THREE.Quaternion().setFromAxisAngle(XA,a);P.push(J[i+1].clone().sub(J[i]).applyQuaternion(q).add(P[i]));return q});
+    let fx=this.rs*(1-fly)*.2*Math.cos(this.stride);const g=this.rs*(1-fly),M=this.M,at=(i,pos,q,o,sc)=>{T1.makeRotationFromQuaternion(q);if(sc)T1.multiply(T2.makeScale(1,sc,1));T1.setPosition(pos);M[i].copy(T1).multiply(T2.makeTranslation(-o.x,-o.y,-o.z))};
+    // 全力疾走（gal=1）。背中を丸めて後ろ足を前足より前に着き、背中を伸ばしきって跳ぶ。1歩に2回、4本とも宙に浮く
+    const G=g*this.gal,gp0=this.stride/6.2832,ph0=gp0-Math.floor(gp0),bend=G*(.17-.5*Math.cos((ph0-.9)*6.2832)),bob=G*.075*(.5+.5*Math.cos((ph0-.4)*12.566));S[0]-=G*.03;fx*=1-G;this.root.position.y+=bob;
+    const A=[S[2]+fx+bend,S[2]+S[3]+bend*.15,S[2]+S[3]+S[4]-fx-bend*.8],P=[V(0,S[0],S[1])],Q=A.map((a,i)=>{const q=new THREE.Quaternion().setFromAxisAngle(XA,a);P.push(J[i+1].clone().sub(J[i]).applyQuaternion(q).add(P[i]));return q});
+    if(G>0){const dz=(.2-P[3].z)*G,dy=(S[0]+.055-P[3].y)*G*.75;for(const q of P){q.z+=dz;q.y+=dy}}   // 頭の位置は動かさず、腰のほうを前後に振る
     for(let i=0;i<3;i++)at(i,P[i],Q[i],J[i]);
     // 頭は、体の傾きによらず見る向きで決める
-    const hq=new THREE.Quaternion().setFromEuler(E1.set(look+nib*.16,clamp(p.hy,-1.2,1.2)+sh*.3,p.hr,'YXZ')),nk=P[3],hc=HC.clone().sub(J[3]).applyQuaternion(hq).add(nk);at(3,hc,hq,HC);this.head.position.copy(hc);this.head.quaternion.copy(hq);
+    const hq=new THREE.Quaternion().setFromEuler(E1.set(look+nib*.16,clamp(p.hy,-1.2,1.2)+sh*.3,p.hr,'YXZ')),nk=P[3],hc=HC.clone().sub(J[3]).applyQuaternion(hq).add(nk);hc.y-=G*.085;hc.z+=G*.075;at(3,hc,hq,HC);this.head.position.copy(hc);this.head.quaternion.copy(hq);
     // 足。足先の置き場所から、ひざの曲がりを逆算する
     for(let k=0;k<4;k++){const L=LEG[k],front=k<2,bi=front?2:0,a=V(L.x,L.top,L.z).sub(J[bi]).applyQuaternion(Q[bi]).add(P[bi]),o=front?5:8,f=V(L.s*S[o],S[o+1],S[o+2]);let ti=0;
-      if(g>0){const ph=this.stride+[0,.7,Math.PI+.3,Math.PI+1][k],A2=.2*g;f.z+=Math.cos(ph)*A2+(front?.03:-.02)*g;const l=Math.max(0,-Math.sin(ph));f.y+=l*.15*g;ti=l*1.1*g*(front?1:.9)}
+      if(G>0){const [s0,zf,zb]=[[.52,.6,-.14],[.6,.66,-.1],[.0,.2,-.62],[.07,.26,-.56]][k],u=ph0-s0-Math.floor(ph0-s0),D0=.24;let z,y=-bob,t=0;
+        if(u<D0)z=mixN(zf,zb,u/D0);else{const s=(u-D0)/(1-D0),e=sstep(0,1,s);z=mixN(zb,zf,e)-Math.sin(s*6.2832)*.13;y+=Math.sin(Math.PI*Math.pow(s,.8))*(front?.17:.2);t=(front?1.5:1.9)*Math.sin(Math.PI*Math.min(1,s*1.25))*(1-s)}
+        f.z=mixN(f.z,z,G);f.y+=y*G;ti+=t*G}
+      if(g>0&&G<1){const g=this.rs*(1-fly)*(1-G),ph=this.stride+[0,.7,Math.PI+.3,Math.PI+1][k],A2=.2*g;f.z+=Math.cos(ph)*A2+(front?.03:-.02)*g;const l=Math.max(0,-Math.sin(ph));f.y+=l*.15*g;ti=l*1.1*g*(front?1:.9)}
       if(fly>0){f.y+=Math.sin(this.flap*.32+k*1.7)*.055*fly;f.z+=Math.cos(this.flap*.32+k*1.7)*.05*fly;ti+=(front?.5:1.5)*fly}
       if(up>0&&front){f.y+=Math.sin(t*9+k*2)*.03*up;ti+=-.6*up*(1-quad)}
       if(p.paw>0&&k===1){const m=Math.sin(t*(this.nib?9:7));f.lerp(V(-.05,hc.y-.155+m*.03,hc.z+.215),p.paw);ti+=mixN(0,-.9,p.paw)}
@@ -153,7 +159,7 @@ class Cat{
       at(4+k*3,a,q1,V(L.x,L.top,L.z),st);at(5+k*3,kn,q2,V(L.x,L.mid,L.z),st);at(6+k*3,f,QT.setFromAxisAngle(XA,ti),V(L.x,.04,L.z))}
     // しっぽ。根元から順に向きを変えていく。座っているときは、床の上で体に巻く
     let tp=V(0,TAIL0.y,TAIL0.z).sub(J[0]).applyQuaternion(Q[0]).add(P[0]);const flr=(1-quad)*(1-fly)*(1-up*.6),lift=mixN(.9,.25,Math.max(this.rs,fly))-p.tail*1.1;
-    for(let i=0;i<5;i++){const s=Math.sin(t*1.5-i*.7)*(.1+.05*i),e=mixN(lift*(.35+.3*i)+Math.sin(t*(fly?6:2)-i*.8)*.12-(1-quad)*up*.6,clamp((.045-tp.y)*4,-.9,.6)-p.tail*.8,flr),y=mixN(s,this.side*(.25+.5*i)+s*(p.shut>.5?.2:1),flr);QT.setFromEuler(E1.set(e,y,0,'YXZ'));at(16+i,tp,QT,V(0,TAIL0.y,TAIL0.z-i*TSEG));tp=tp.clone().add(V(0,0,-TSEG).applyQuaternion(QT))}
+    for(let i=0;i<5;i++){const s=Math.sin(t*1.5-i*.7)*(.1+.05*i),e=mixN(lift*(.35+.3*i)+Math.sin(t*(fly?6:2)-i*.8)*.12+G*.3*Math.sin(this.stride-i*.75)-(1-quad)*up*.6,clamp((.045-tp.y)*4,-.9,.6)-p.tail*.8,flr),y=mixN(s,this.side*(.25+.5*i)+s*(p.shut>.5?.2:1),flr);QT.setFromEuler(E1.set(e,y,0,'YXZ'));at(16+i,tp,QT,V(0,TAIL0.y,TAIL0.z-i*TSEG));tp=tp.clone().add(V(0,0,-TSEG).applyQuaternion(QT))}
     if(this.collar){this.collar.position.copy(nk).lerp(hc,.17);this.collar.quaternion.copy(Q[2]).slerp(hq,.5);this.collar.rotateX(-.45)}
     this.root.updateMatrixWorld();
     const U=this.U;U.uBreath.value=Math.sin(t*(p.shut>.5?1.5:2.4));U.uFluff.value=p.fluff+(this.shake?.4:0);

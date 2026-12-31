@@ -92,7 +92,7 @@ function buildRace(){const g=new THREE.Group();g.visible=false;scene.add(g);let 
   const reg=o=>{const m=o.material;if(m&&'envMapIntensity'in m&&!mats.has(m)){m.userData.e=m.envMapIntensity;mats.add(m)}};g.traverse(reg);for(const b of birds)b.root.traverse(reg);envNow=-1;
   return{g,wall,zen,sky,boards,stand,tw,seeds,gate,bar,goal,lamp,pod,birds,caps,tags,pick,bit,bits:[],tape,fx,fxs:[],crowd,seats:Array.from({length:46},(_,i)=>({x:-13.2+(i%23)*1.06+rr(-.1,.1),r:i<23?0:1,k:Math.floor(R1()*6),p:rr(0,6),s:rr(.62,.74)}))}}
 function raceStage(on){if(on&&!RS)RS=buildRace();const T=RS;for(const o of [...C.cage,...C.roomSet])o.visible=on?false:!C.props.includes(o);T.g.visible=on;
-  T.birds.forEach((b,i)=>{T.caps[i].visible=on;b.root.visible=on||!b.extra;if(on)b.root.scale.set(RUNNERS[i].wide,RUNNERS[i].tall,RUNNERS[i].wide);else b.root.scale.setScalar(1);b.air=b.run=b.nib=b.shake=0;if(!b.extra)for(const q of b.shells){if(on){q.userData.n??=q.count;q.count=Math.min(q.count,8)}else if(q.userData.n){q.count=q.userData.n;delete q.userData.n}}
+  T.birds.forEach((b,i)=>{T.caps[i].visible=on;b.root.visible=on||!b.extra;if(on)b.root.scale.set(RUNNERS[i].wide,RUNNERS[i].tall,RUNNERS[i].wide);else b.root.scale.setScalar(1);b.air=b.run=b.gal=b.nib=b.shake=0;if(!b.extra)for(const q of b.shells){if(on){q.userData.n??=q.count;q.count=Math.min(q.count,8)}else if(q.userData.n){q.count=q.userData.n;delete q.userData.n}}
     if(!b.extra)b.root.traverse(o=>{if(on){o.userData.cast??=o.castShadow;o.castShadow=o===b.lean.children[0]}else if('cast'in o.userData){o.castShadow=o.userData.cast;delete o.userData.cast}})});T.bits.length=0;if(!on){finOff();POST.free()}   // 影は体だけにして軽くする。戻るときに元へ戻す
   sun.position.set(-3.4,6.2,5);sun.target.position.set(0,1.9,0);cam.far=on?190:60;cam.updateProjectionMatrix();if(!on){document.body.classList.remove('running','rall');view.fixed=null;$('#rbet').hidden=$('#rres').hidden=true}
   const s=sun.shadow.camera,k=on?10:3;Object.assign(s,{left:-k,right:k,top:on?9:3.4,bottom:on?-9:-3.2,far:on?40:16});s.updateProjectionMatrix();document.body.classList.toggle('racing',on);size()}
@@ -107,7 +107,7 @@ const RVIEW={top:'上から',all:'全体',side:'横から'};
 function raceFollow(q,pts,k){const as=cam.aspect,tn=Math.tan(cam.fov*Math.PI/360);
   if(q.view==='all'){const a=1.02,d=Math.max(28.5/(tn*as),17/tn);raceCam(q,V(0,Math.sin(a)*d,-2.2+Math.cos(a)*d),V(0,0,-2.2),k);return}
   const mid=(a,b)=>(Math.min(...a)+Math.max(...a))/2,X=pts.map(p=>p.x),Z=pts.map(p=>p.z);
-  if(q.view==='side'){const m=OV.at((Math.min(...q.s)+Math.max(...q.s))/2+.5),u=pts.map(p=>p.x*m.dx+p.z*m.dz),w=Math.max(...u)-Math.min(...u)+3.4,d=clamp(Math.max(w/2/(tn*as),2.5/tn)+2,9,40),c=V(m.x,.75,m.z);raceCam(q,V(m.x+m.nx*d-m.dx*d*-.12,.75+d*.3,m.z+m.nz*d-m.dz*d*-.12),c,k);return}
+  if(q.view==='side'){const m=OV.at((Math.min(...q.s)+Math.max(...q.s))/2+.5),u=pts.map(p=>p.x*m.dx+p.z*m.dz),w=Math.max(...u)-Math.min(...u)+3,d=clamp(Math.max(w/2/(tn*as),1.95/tn)+2,8,40),c=V(m.x,.75,m.z);raceCam(q,V(m.x+m.nx*d-m.dx*d*-.12,.75+d*.24,m.z+m.nz*d-m.dz*d*-.12),c,k);return}
   const a=.98,w=Math.max(...X)-Math.min(...X)+4.2,h=(Math.max(...Z)-Math.min(...Z))*Math.sin(a)+5.8,d=clamp(Math.max(w/2/(tn*as),h/2/tn),12.5,60),L=pts[q.lead||0],c=V(mid(X)+(L.dx||0)*.7,.4,mid(Z)+(L.dz||0)*.4-d*.045);
   raceCam(q,V(c.x,c.y+Math.sin(a)*d,c.z+Math.cos(a)*d),c,k)}
 
@@ -167,13 +167,13 @@ function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clie
       if(q.judge&&raceJudge(q,dt)){q.judge=null;q.judged=true;$('#rphoto').hidden=true;finCut(q,q.photo.at?'rest':'win')}}
     const f=q.acc/RACE.dt,X=u.b.map(b=>mixN(b.px,b.x,f)),ord=u.order(),pts=X.map((x,r)=>Object.assign(OV.at(x-c.d-q.nose[r],laneOff(lane[r])),{off:laneOff(lane[r])}));q.s=X.map(x=>x-c.d);q.lead=ord[0].i;hot=u.done>0||c.d-X[q.lead]<14;
     // カメラを先に決め、番号札は遠くても読める大きさにする
-    if(q.st==='gate'&&q.t<1.15&&q.view==='top'){const v=q.view;q.view='all';raceFollow(q,pts,1);q.view=v}else raceFollow(q,pts,q.cut||q.st==='gate'&&q.view!=='top'?1:1-Math.exp(-(q.st==='gate'?4.5:3.2)*dt));q.cut=false;
+    if(q.st==='gate'&&q.t<1.15&&q.view==='top'){const v=q.view;q.view='all';raceFollow(q,pts,1);q.view=v}else raceFollow(q,pts,q.cut||q.st==='gate'&&q.view!=='top'?1:1-Math.exp(-(q.st==='gate'?4.5:8)*dt));q.cut=false;
     const dist=cam.position.distanceTo(q.cam.t),tag=clamp(dist*.03,.36,1.7);
     T.birds.forEach((b,r)=>{const s=u.b[r],p=pts[r],x=X[r],po={...base},R2=RUNNERS[r];let y=0;const g=T.tags[lane[r]],yaw=p.yaw;
       if(q.st==='gate'){Object.assign(po,{yaw,tilt:.12,crouch:q.t>1.5?.8:0,hy:q.t<1.3?.5*Math.sin(clock*1.7+r*2):0});b.run=0;b.p.yaw=yaw}
-      else{const v=s.v,snack=s.st==='snack',trip=s.st==='trip';b.run=snack?0:1;b.stride+=dt*q.slow*v*4.2/Math.sqrt(R2.tall);let jump=0;u.tw.forEach((w,j)=>{const k=1-Math.abs(x-w)/.85;if(k>0)jump=Math.max(jump,Math.sin(k*Math.PI/2)*(s.trip[j]?.16:.5))});
+      else{const v=s.v,snack=s.st==='snack',trip=s.st==='trip';b.run=snack?0:1;const vs=v*Math.max(q.slow,RACE.show*.8);b.gal=clamp((vs-3)/4);b.stride+=dt*q.slow*v*mixN(4.2,2.5,b.gal)/Math.sqrt(R2.tall);let jump=0;u.tw.forEach((w,j)=>{const k=1-Math.abs(x-w)/1.5;if(k>0)jump=Math.max(jump,Math.sin(k*Math.PI/2)*(s.trip[j]?.16:.5))});
         const late=x/c.d>.72&&!s.end;Object.assign(po,{yaw,roll:p.c?-.2:0,tilt:.42,hp:-.36,open:jump>.2?.9:late?.42+.18*Math.sin(clock*22+r):.1,tail:.35});b.flap+=dt*(late?34:26);if(snack){Object.assign(po,{tilt:.6,hp:1,open:0});b.nib=.7;T.seeds[r].visible=true;T.seeds[r].position.set(p.x+p.dx*.42,0,p.z+p.dz*.42)}else b.nib=0;b.shake=trip?.7:0;if(trip)Object.assign(po,{tilt:.7,hp:.3,open:.6,shut:1});if(s.end)Object.assign(po,{tilt:.2,hp:-.1,open:.5});if(q.fin?.cut==='win'&&r===q.first)Object.assign(po,{tilt:-.02,hp:-.12,open:.95,gape:Math.sin(clock*9)>.1?.9:.2,tail:.1});
-        y=jump+(snack?0:Math.abs(Math.sin(b.stride))*.07);if(!snack&&v>2&&Math.random()<dt*2.2)puff(p.x-p.dx*.2,.05,p.z-p.dz*.2,1,'#dcc096')}
+        y=jump+(snack?0:Math.abs(Math.sin(b.stride))*.07*(1-b.gal));if(!snack&&v>2&&Math.random()<dt*(2.2+8*b.gal))puff(p.x-p.dx*.3,.05,p.z-p.dz*.3,b.gal>.5?2:1,'#dcc096')}
       b.air=y>.2?.5:0;Object.assign(b.want,po);b.pos.set(p.x,y,p.z);const up=1.05*R2.tall+tag*.5;g.visible=true;g.scale.setScalar(tag);g.position.set(p.x,y+up,p.z);
       if(q.paid.n&&q.paid.who===r){T.pick.visible=true;T.pick.scale.setScalar(tag*.85);T.pick.position.set(p.x,y+up+tag*.95+.04*Math.sin(clock*8),p.z)}});
     raceFinish(q,dt,pts);
@@ -195,12 +195,12 @@ function puff(x,y,z,n,col){if(calm.matches)return;const c=lin(col);for(let i=0;i
    charge=正面から迫る群れ → line=ゴール線の横でスローモーション → win=1着の子の大写し → rest=残りの子のゴール
    1着争いの写真判定は line のあと、3着争いは win のあとに入る。仕上げ（ぼけ、光のにじみ、上下の黒帯）は show.js の POST
    「視差効果を減らす」設定の端末では、視点を変えずに時間の流れだけ使う */
-const FIN={near:10.5,line:2.9,slow:{charge:.8,line:.26,win:.5,rest:1.35},hold:1.15,doubt:1.5,win:2.5};
+const FIN={near:10.5,line:2.9,slow:{charge:1.25,line:.28,win:.5,rest:1.9},hold:1.15,doubt:1.5,win:2.5};
 function finCut(q,cut){q.fin={cut,t:0};if(cut==='win')finName(q.card.win[q.first]>=10?'大穴 1着':'1着',RN(q.first),RCOL[q.laneOf[q.first]]);else if(cut!=='line'||!q.goal)finName();if(cut!=='rest')sfx('whoosh')}
 function finName(a,b,c){const e=$('#rname');e.hidden=!a;if(!a)return;e.firstChild.textContent=a;e.lastChild.textContent=b;e.style.setProperty('--c',c?c[0]:'#c2152f');e.style.setProperty('--f',c?c[1]:'#fff');e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 function finOff(){dropFcam();finName();document.body.classList.remove('rfin');if(race){race.fin=null;race.warm=0}if(RS){RS.fxs.length=0;for(const t of RS.tape)t.visible=false;RS.pick.material.depthTest=false}}
 // 場面を進め、時間の流れる速さを返す。すべて終わったら 'over'
-function finStep(q,left,dt){const F=q.fin,u=q.u;if(!F){if(left<FIN.near)finCut(q,'charge');return 1}if(q.judge)return 0;F.t+=dt;
+function finStep(q,left,dt){const F=q.fin,u=q.u;if(!F){if(left<FIN.near)finCut(q,'charge');return RACE.show}if(q.judge)return 0;F.t+=dt;
   if(F.cut==='charge'&&left<FIN.line)finCut(q,'line');
   else if(F.cut==='line'){if(!q.goal){F.b=(F.b||0)-dt;if(F.b<=0){F.b=.62;sfx('beat')}}else{F.g=(F.g||0)+dt;if(q.photo?.at===0){if(!F.ask&&F.g>.45){F.ask=1;$('#ban').className='';finName('接戦','どちらが先か')}if(F.g>FIN.doubt){finName();q.judge={t:0,ph:0}}}else if(F.g>FIN.hold)finCut(q,'win')}}
   else if(F.cut==='win'&&F.t>FIN.win){if(!q.judged){finName();q.judge={t:0,ph:0}}else if(u.done===6)return'over';else finCut(q,'rest')}
@@ -216,6 +216,8 @@ const FEYE=V(0,0,0),FAIM=V(0,0,0);
 function raceFinish(q,dt,pts){const T=RS,F=q.fin;T.fx.begin();tapeTick(q,dt);
   if(q.warm){// 出走前の暗転中に1枚だけ描いて、仕上げの準備を済ませる。ゴール前で動きが止まらないようにするため
     if(calm.matches||--q.warm===0){q.warm=0;dropFcam()}else{postSet({});fcam={p:cam.position.clone(),t:q.cam.t.clone(),f:28,dof:.02}}}
+  // 全力疾走の間、体の横を流れる風の線
+  if(!F&&q.st==='run'&&!calm.matches&&q.view!=='all')pts.forEach((p,r)=>{const g=T.birds[r].gal;if(g<.5)return;for(let i=0;i<2;i++){const u=(clock*2.6+r*.37+i*.5)%1,s=(i?1:-1)*(.3+.1*((r*3+i)%3)),l=.35-u*1.7;for(let j=0;j<7;j++){const m=l-j*.1;T.fx.add(p.x+p.dx*m+p.nx*s,.35+.35*((r*.41+i*.6)%1),p.z+p.dz*m+p.nz*s,.05,'#fff9ea',.3*g*Math.sin(u*Math.PI)*(1-j/7),3.5)}}});
   if(F&&!calm.matches){const A=pts[q.goal?q.first:q.lead],t=F.t,g=OV.gx,c=fcam||(fcam={p:V(0,0,0),t:V(0,0,0),f:20,r:0,dof:.3}),night=q.look==='night',as=Math.max(cam.aspect,1.4);let z;const fov=(half,d)=>2*Math.atan(half/Math.min(as,1.95)/d)*180/Math.PI;
     if(F.cut==='charge'){const k=clamp(t/2.6);FEYE.set(g+3.6-k*.5,.5+k*.15,OV.R+1.5-k*.6);FAIM.set(A.x,.62,OV.R+A.off*.12);const d=FEYE.distanceTo(FAIM);c.f=fov(3.5-k*.5,d);c.r=-.025+k*.03;c.dof=.55;z=d}
     else if(F.cut==='line'){const x=Math.max(A.x,g-1.6),k=clamp(t/3);FEYE.set(g+4.4-k*.4+Math.max(0,x-g)*.8,.95-k*.2,OV.R+2.55);FAIM.set(mixN(g-.7,x-.25,.6),.5,OV.R+.1+A.off*.25);const d=FEYE.distanceTo(FAIM);c.f=fov(2.75-k*.35,d);c.r=.02;c.dof=.28;z=FEYE.distanceTo(V(A.x,.5,A.z))}
@@ -241,7 +243,7 @@ const JUDGE={win:.16,place:.16,step:[1.3,3.1,4.4,6.6]};       // step=写真、�
 function raceClose(q){const {rank,time}=q.res,p=q.paid;if(time[1]-time[0]<JUDGE.win)return{at:0};if(p.n&&p.kind==='place'&&time[3]-time[2]<JUDGE.place&&rank.slice(2,4).includes(p.who))return{at:2};return null}
 const TIP=V(0,0,0),tipOf=b=>b.noseTip(TIP);
 const RUNP={yaw:0,tilt:.42,roll:0,crouch:0,hy:0,hp:-.36,hr:0,open:.42,fluff:0,wet:0,shut:0,gape:0,tail:.35};
-function freeze(b,yaw){Object.assign(b.want,RUNP,{yaw});Object.assign(b.p,b.want);b.shake=b.nib=b.air=0;b.run=1;b.blink=9;b.update(0)}
+function freeze(b,yaw){Object.assign(b.want,RUNP,{yaw});Object.assign(b.p,b.want);b.shake=b.nib=b.air=0;b.run=b.gal=1;b.blink=9;b.update(0)}
 // 足もとから鼻先の先までの長さ。鼻先がゴールに届いた時がゴールになるよう、走る絵をこの分だけ後ろに置く
 function noseOf(b){const p=b.pos.clone();b.pos.set(0,0,0);freeze(b,0);const z=tipOf(b).z;b.pos.copy(p);return z}
 function raceShoot(q,zoom){const T=RS,c=q.card,{rank,time}=q.res,at=q.photo.at,A=rank[at],Z=rank[at+1],u=new RaceRule(c.seed,c.d,c.cond,q.up);u.quiet=true;while(u.t<time[at])u.step();const f=1-(u.t-time[at])/RACE.dt,cv=$('#rphoto canvas'),W=R.domElement.width,H=R.domElement.height,as=cv.width/cv.height;

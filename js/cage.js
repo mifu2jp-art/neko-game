@@ -104,10 +104,19 @@ function buildCage(scene){
   // ブラシを持った手
   const brush=out.brush=prop();{const h=palm();h.rotation.z=.42;h.position.set(-.32,.17,-.12);brush.add(h);add(box(.62,.07,.3,.12),M('#ffffff',{map:WOOD('#c08c58','#5d3518',[2,2]),roughness:.4}),0,.0,.03,brush);
    const pg=new THREE.CylinderGeometry(.005,.004,.09,5),pn=new THREE.InstancedMesh(pg,M('#dfe3e4',{metalness:.7,roughness:.3}),15*7),o=new THREE.Object3D();add(box(.55,.03,.24,.1,.01),M('#d8566a',{roughness:.6}),0,-.026,.03,brush);for(let i=0;i<105;i++){o.position.set((i%15-7)*.036,-.06,.03+((i/15|0)-3)*.034);o.updateMatrix();pn.setMatrixAt(i,o.matrix)}brush.add(pn)}
-  // ひざと、ひざ掛け、なでる手
-  const hand=out.hand=prop();{const pl=canvasTex(256,256,(c,w)=>{c.fillStyle='#33506b';c.fillRect(0,0,w,w);for(const [x,s,a] of [[20,40,.4],[150,40,.4],[84,8,.8],[212,8,.8]]){c.fillStyle=`rgba(226,214,190,${a})`;c.fillRect(x,0,s,w);c.fillRect(0,x,w,s)}c.fillStyle='rgba(180,40,55,.7)';c.fillRect(112,0,10,w);c.fillRect(0,112,w,10);for(let i=0;i<w;i+=2){c.fillStyle=i%4?'rgba(0,0,0,.07)':'rgba(255,255,255,.06)';c.fillRect(0,i,w,1)}},[1.6,1.6]);
-   const lf=(x,y,z)=>{const ax=Math.abs(x);let d=cap(ax,y,z,[.36,-.36,-.45],[.42,-.36,1.2],.36,.38);d=smin(d,cap(ax,y,z,[.36,-.4,-.5],[.38,-1.6,-.42],.34,.3),.12);return smin(d,ell(x,y,z,[0,-.4,.3],[.5,.33,.9]),.18)+.008*Math.sin(x*13+z*4)*Math.sin(z*9)},lg=sculpt(lf,[-.95,-1.7,-1],[.95,.12,1.7],.062),p=lg.attributes.position,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){u[i*2]=p.getX(i)*.62;u[i*2+1]=(p.getZ(i)-p.getY(i))*.62}lg.setAttribute('uv',new THREE.BufferAttribute(u,2));
-   add(lg,M('#ffffff',{map:pl,roughness:.98}),0,0,0,hand);const h=out.pat=palm();h.rotation.z=.5;hand.add(h)}
+  // ひざ掛けとなでる手。脚の形は見せず、ひざに広げた厚手のニットだけを見せる。猫が座る所はへこませ、そこからしわを寄せる
+  const knit=(bg,bands,rx,ry)=>{const paint=bump=>canvasTex(512,512,(c,w,h)=>{const n=16,m=20,sx=w/n,sy=h/m;c.fillStyle=bump?'#1c1c1c':'#2a2622';c.fillRect(0,0,w,h);c.lineCap='round';
+      for(let j=-1;j<=m;j++)for(let i=0;i<n;i++)for(const e of [-1,1]){const x=(i+.5)*sx,y=j*sy,col=bands[(j+m)%m]||bg,line=(lw,st)=>{c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.moveTo(x+e*sx*.36,y-sy*.12);c.quadraticCurveTo(x+e*sx*.3,y+sy*.55,x+e*sx*.1,y+sy*.98);c.stroke()};
+        if(bump){line(sx*.46,'#6a6a6a');line(sx*.3,'#b4b4b4');line(sx*.13,'#ffffff')}else{line(sx*.47,col);c.globalAlpha=.16;line(sx*.16,'#ffffff');c.globalAlpha=.13;for(let k=0;k<3;k++){c.lineWidth=1;c.strokeStyle=k%2?'#fff':'#000';c.beginPath();c.moveTo(x+e*sx*(.24+k*.09),y);c.lineTo(x+e*sx*(.05+k*.08),y+sy*.8);c.stroke()}c.globalAlpha=1}}},[rx,ry]);
+    const b=paint(true);b.encoding=THREE.LinearEncoding;return new THREE.MeshPhysicalMaterial({map:paint(false),bumpMap:b,bumpScale:.012,roughness:1,sheen:.5,sheenColor:new THREE.Color(.25,.24,.22),side:THREE.DoubleSide})};
+  const hand=out.hand=prop();{const nx=150,nz=110,g=new THREE.PlaneGeometry(1,1,nx,nz),p=g.attributes.position,u=g.attributes.uv;
+   const lay=(x,z)=>{const r=Math.hypot(x*.8,(z-.02)*1.15),a=Math.atan2(z-.02,x),far=sstep(.34,.85,r);
+     let y=-.005+.085*Math.exp(-Math.pow((r-.68)/.2,2))+far*(.026*Math.sin(a*9+r*3+Math.sin(a*3)*1.3)+.016*Math.sin(x*7-z*4+1.7*Math.sin(z*3)));
+     y-=.55*Math.pow(Math.max(0,-.5-z),1.5)*2.6+.42*Math.pow(Math.max(0,z-.55),1.7)+.9*Math.pow(Math.max(0,Math.abs(x)-1.25),1.6);return y};
+   for(let i=0;i<p.count;i++){const x=(u.getX(i)-.5)*4.6,z=-1.15+(1-u.getY(i))*3;p.setXYZ(i,x,lay(x,z),z);u.setXY(i,x*.62,-z*.62)}
+   g.computeVertexNormals();
+   add(g,knit('#5f7f93',{3:'#efe6d6',4:'#efe6d6',7:'#c9553f',10:'#efe6d6',11:'#efe6d6'},1.7,1.15),0,0,0,hand);
+   const h=out.pat=palm();h.rotation.z=.5;hand.add(h);const cf=knit('#efe6d6',{},3,6),pr=[[.262,1.42],[.285,1.4],[.3,1.45],[.29,1.62],[.31,1.7],[.33,2.4],[.35,3.6]].map(([r,y])=>new THREE.Vector2(r,y)),sl=add(new THREE.LatheGeometry(pr,32),cf,0,-.09,.07,h);sl.rotation.set(0,-.06,-Math.PI/2-.03)}
   out.props=[dish,brush,leaf,hand];
   // ブラッシングで舞う抜け毛
   const dn=90,drops=out.drops=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.024,1),M('#ffffff',{roughness:1}),dn);drops.frustumCulled=false;scene.add(drops);out.dl=Array.from({length:dn},()=>({p:V(0,-9,0),v:V(0,0,0),l:0,r:rand()*6}));for(let i=0;i<dn;i++)drops.setColorAt(i,lin('#ffffff'));

@@ -1,6 +1,6 @@
 /* オフラインで遊ぶための仕組み。最初に開いたとき、下のファイルをすべて端末に保存する。
    VERSION が変わると新しい版として扱われる。値は tools/export.py がファイルの中身から自動で決める。 */
-const VERSION='53d3c30021',NAME='neko-'+VERSION,FONT='neko-font';
+const VERSION='6eb5541e78',NAME='neko-'+VERSION,FONT='neko-font';
 const FILES=['./','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','js/three.min.js','js/bird.js','js/cat.js','js/shapes.js','js/cage.js','js/game.js','js/sound.js','js/dream.js','js/walk.js','js/walk-view.js','js/bean.js','js/bean-view.js','js/tant.js','js/tant-view.js','js/tant-games.js','js/race.js','js/race-view.js','js/show.js','js/film.js','js/cleanup.js','js/ui.js','js/app.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('neko-')&&k!==NAME&&k!==FONT)await caches.delete(k);await clients.claim()})()));
